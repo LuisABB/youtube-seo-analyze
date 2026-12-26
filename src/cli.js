@@ -41,6 +41,34 @@ function parseArgv(argv) {
       continue;
     }
 
+    if (arg === '--model') {
+      options.model = argv[i + 1];
+      i += 1;
+      continue;
+    }
+
+    if (arg === '--gender') {
+      options.gender = argv[i + 1];
+      i += 1;
+      continue;
+    }
+
+    if (arg === '--color') {
+      options.color = argv[i + 1];
+      i += 1;
+      continue;
+    }
+
+    if (arg === '--chronograph') {
+      options.chronograph = true;
+      continue;
+    }
+
+    if (arg === '--no-chronograph') {
+      options.chronograph = false;
+      continue;
+    }
+
     if (arg === '--help' || arg === '-h') {
       printHelp();
       process.exit(0);
@@ -67,6 +95,12 @@ function printConsoleReport(report, outputPath) {
   console.log(line);
   console.log(`Query:              ${report.input.query}`);
   console.log(`Región / idioma:    ${report.input.regionCode} / ${report.input.relevanceLanguage}`);
+  if (report.watchContext?.model) {
+    console.log(`Modelo detectado:   ${report.watchContext.model}`);
+    console.log(
+      `Género / cronógrafo: ${report.watchContext.gender || 'n/d'} / ${report.watchContext.chronograph ? 'sí' : 'no'}`
+    );
+  }
   console.log(`Videos analizados:  ${report.scoring.totals.videosAnalyzed}`);
   console.log(`Videos con tags:    ${report.scoring.totals.videosWithTags}`);
   console.log(`Etiquetas únicas:   ${report.scoring.totals.uniqueTags}`);
@@ -96,7 +130,11 @@ function printConsoleReport(report, outputPath) {
     }
   }
 
-  console.log('\nEtiquetas listas para copiar y pegar:');
+  const charCount =
+    report.recommendedTagsCharCount ||
+    `${report.recommendedTagsLength || 0} / ${report.youtubeTagsCharLimit || 500}`;
+
+  console.log(`\nEtiquetas listas para copiar y pegar (${charCount}):`);
   console.log(`  ${report.recommendedTagsBlock || '(sin etiquetas recomendadas)'}`);
   console.log(`\nReporte JSON: ${outputPath}`);
   console.log(`${line}\n`);
@@ -109,6 +147,7 @@ Uso web:
 
 Uso CLI:
   npm run cli -- "<query>" [--maxResults 20] [--regionCode MX] [--relevanceLanguage es]
+    [--model 8401] [--gender hombre|mujer|dama] [--chronograph|--no-chronograph] [--color azul]
 `);
 }
 

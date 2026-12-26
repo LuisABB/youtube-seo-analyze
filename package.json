@@ -6,7 +6,8 @@
   "main": "src/index.js",
   "scripts": {
     "start": "node src/index.js",
-    "cli": "node src/cli.js"
+    "cli": "node src/cli.js",
+    "test": "node --test"
   },
   "keywords": [
     "youtube",

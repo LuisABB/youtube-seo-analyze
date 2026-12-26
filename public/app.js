@@ -74,6 +74,11 @@ function renderReport(report) {
         <span class="chip">${report.input.maxResults} videos</span>
         <span class="chip">${report.scoring.totals.videosAnalyzed} analizados</span>
         <span class="chip">${report.scoring.totals.uniqueTags} etiquetas únicas</span>
+        ${
+          report.watchContext?.model
+            ? `<span class="chip">Modelo: ${escapeHtml(report.watchContext.model)}</span>`
+            : ''
+        }
       </div>
       ${warnings}
     </article>
@@ -82,7 +87,7 @@ function renderReport(report) {
       <div class="copy-row">
         <div>
           <h2>Etiquetas listas para copiar</h2>
-          <p>${report.recommendedTagsLength}/${report.youtubeTagsCharLimit} caracteres</p>
+          <p>${escapeHtml(report.recommendedTagsCharCount || `${report.recommendedTagsLength} / ${report.youtubeTagsCharLimit}`)} caracteres</p>
         </div>
         <button type="button" class="secondary" id="copy-tags">Copiar etiquetas</button>
       </div>

@@ -1,0 +1,35 @@
+{
+  "stopWords": [
+    "aliexpress",
+    "alibaba",
+    "amazon",
+    "mercado libre",
+    "mercadolibre",
+    "smartwatch",
+    "smart watch",
+    "replica",
+    "réplica",
+    "fake",
+    "clon",
+    "dropshipping"
+  ],
+  "irrelevantTerms": [
+    "aliexpress",
+    "alibaba",
+    "amazon",
+    "mercado libre",
+    "mercadolibre",
+    "smartwatch",
+    "smart watch",
+    "dropshipping",
+    "envio gratis",
+    "envío gratis"
+  ],
+  "protectedBrandTerms": [
+    "curren",
+    "relojes curren",
+    "relojes curren mexico",
+    "curren mexico",
+    "curren méxico"
+  ]
+}
