@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>YT SEO Analyzer</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <main class="page">
+      <header class="hero">
+        <p class="eyebrow">YouTube SEO</p>
+        <h1>Analiza una búsqueda y obtén un reporte listo para posicionar</h1>
+        <p class="lede">
+          Escribe la frase tal como la buscaría un usuario. El sistema extrae sugerencias reales,
+          estudia a la competencia y te devuelve etiquetas puntuadas.
+        </p>
+      </header>
+
+      <form id="analyze-form" class="card form" novalidate>
+        <label class="field field-full">
+          <span>Frase de búsqueda</span>
+          <input
+            id="query"
+            name="query"
+            type="text"
+            maxlength="120"
+            placeholder="Ej. como hacer pan casero"
+            autocomplete="off"
+            required
+          />
+        </label>
+
+        <label class="field">
+          <span>Máximo de videos</span>
+          <input
+            id="maxResults"
+            name="maxResults"
+            type="number"
+            min="1"
+            max="50"
+            value="20"
+            required
+          />
+        </label>
+
+        <label class="field">
+          <span>Código de región</span>
+          <select id="regionCode" name="regionCode" required>
+            <option value="MX">MX · México</option>
+            <option value="ES">ES · España</option>
+            <option value="US">US · Estados Unidos</option>
+            <option value="AR">AR · Argentina</option>
+            <option value="CO">CO · Colombia</option>
+            <option value="CL">CL · Chile</option>
+            <option value="PE">PE · Perú</option>
+            <option value="VE">VE · Venezuela</option>
+            <option value="EC">EC · Ecuador</option>
+            <option value="GT">GT · Guatemala</option>
+            <option value="UY">UY · Uruguay</option>
+            <option value="PY">PY · Paraguay</option>
+            <option value="BO">BO · Bolivia</option>
+            <option value="CR">CR · Costa Rica</option>
+            <option value="PA">PA · Panamá</option>
+            <option value="DO">DO · República Dominicana</option>
+            <option value="BR">BR · Brasil</option>
+            <option value="GB">GB · Reino Unido</option>
+            <option value="CA">CA · Canadá</option>
+            <option value="DE">DE · Alemania</option>
+            <option value="FR">FR · Francia</option>
+            <option value="IT">IT · Italia</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>Idioma de relevancia</span>
+          <select id="relevanceLanguage" name="relevanceLanguage" required>
+            <option value="es">es · Español</option>
+            <option value="en">en · Inglés</option>
+            <option value="pt">pt · Portugués</option>
+            <option value="fr">fr · Francés</option>
+            <option value="de">de · Alemán</option>
+            <option value="it">it · Italiano</option>
+          </select>
+        </label>
+
+        <div class="actions">
+          <button id="submit-btn" type="submit">Analizar búsqueda</button>
+        </div>
+      </form>
+
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+
+      <section id="results" class="results hidden" aria-live="polite"></section>
+    </main>
+
+    <script src="/app.js" type="module"></script>
+  </body>
+</html>

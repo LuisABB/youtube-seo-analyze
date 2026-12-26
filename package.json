@@ -1,0 +1,26 @@
+{
+  "name": "yt-seo-analyzer",
+  "version": "1.0.0",
+  "description": "Analizador SEO para YouTube: autocompletado real, competencia y etiquetas listas para posicionar.",
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "cli": "node src/cli.js"
+  },
+  "keywords": [
+    "youtube",
+    "seo",
+    "tags",
+    "autocomplete",
+    "nodejs"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "axios": "^1.7.9",
+    "dotenv": "^16.4.7"
+  }
+}
