@@ -33,7 +33,15 @@ export function getDefaultParams() {
  * Función principal: una sola entrada (`query`) dispara todo el análisis.
  *
  * @param {string} query
- * @param {{ maxResults?: number, regionCode?: string, relevanceLanguage?: string }} [options]
+ * @param {{
+ *   maxResults?: number,
+ *   regionCode?: string,
+ *   relevanceLanguage?: string,
+ *   model?: string | number | null,
+ *   gender?: string | null,
+ *   chronograph?: boolean | string | null,
+ *   color?: string | null,
+ * }} [options]
  */
 export async function analyzeQuery(query, options = {}) {
   reloadEnv();
@@ -52,6 +60,12 @@ export async function analyzeQuery(query, options = {}) {
       String(options.relevanceLanguage ?? defaults.relevanceLanguage).trim() ||
       defaults.relevanceLanguage,
   };
+  const tagOptions = {
+    model: options.model,
+    gender: options.gender,
+    chronograph: options.chronograph,
+    color: options.color,
+  };
 
   const warnings = [];
 
@@ -69,6 +83,7 @@ export async function analyzeQuery(query, options = {}) {
     query: normalizedQuery,
     videos: landscape.videos,
     suggestions,
+    options: tagOptions,
   });
 
   return {
@@ -76,8 +91,14 @@ export async function analyzeQuery(query, options = {}) {
     input: {
       query: normalizedQuery,
       ...params,
+      model: analysis.watchContext.overrides.model,
+      gender: analysis.watchContext.overrides.gender,
+      chronograph: analysis.watchContext.overrides.chronograph,
+      color: analysis.watchContext.overrides.color,
     },
     warnings,
+    watchContext: analysis.watchContext,
+    templateTags: analysis.templateTags,
     autocompleteSuggestions: analysis.autocompleteSuggestions,
     competition: landscape.videos.map(toPublicVideo),
     scoring: {
@@ -88,7 +109,9 @@ export async function analyzeQuery(query, options = {}) {
     recommendedTags: analysis.recommendedTags,
     recommendedTagsBlock: analysis.recommendedTagsBlock,
     recommendedTagsLength: analysis.recommendedTagsLength,
+    recommendedTagsCharCount: analysis.recommendedTagsCharCount,
     youtubeTagsCharLimit: analysis.youtubeTagsCharLimit,
+    youtubeTagsCountedLength: analysis.youtubeTagsCountedLength,
   };
 }
 

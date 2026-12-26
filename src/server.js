@@ -72,6 +72,10 @@ async function handleAnalyze(req, res) {
       maxResults: body.maxResults,
       regionCode: body.regionCode,
       relevanceLanguage: body.relevanceLanguage,
+      model: body.model,
+      gender: body.gender,
+      chronograph: body.chronograph,
+      color: body.color,
     });
     const outputPath = await saveReport(report);
 

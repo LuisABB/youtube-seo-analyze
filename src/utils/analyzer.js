@@ -1,3 +1,13 @@
+import { dedupeKey, normalizeTag as normalizeSharedTag } from './normalize.js';
+import {
+  classifyNoise,
+  cleanTags,
+  collectCompetitorChannelNames,
+  loadTagFilters,
+} from './tagFilters.js';
+import { buildWinningTagTemplate } from './tagTemplate.js';
+import { resolveWatchContext } from './watchContext.js';
+
 const YOUTUBE_TAGS_CHAR_LIMIT = 500;
 const TOP_TAGS_COUNT = 15;
 const TOP_TITLES_COUNT = 8;
@@ -17,22 +27,48 @@ const SCORE_WEIGHTS = {
  *   query: string,
  *   videos: object[],
  *   suggestions?: string[],
+ *   options?: {
+ *     model?: string | number | null,
+ *     gender?: string | null,
+ *     chronograph?: boolean | string | null,
+ *     color?: string | null,
+ *   },
  * }} input
  */
-export function analyzeSeo({ query, videos, suggestions = [] }) {
+export function analyzeSeo({ query, videos, suggestions = [], options = {} }) {
   const analyzedVideos = Array.isArray(videos) ? videos : [];
+  const watchContext = resolveWatchContext(query, options);
+  const filters = loadTagFilters();
+  const competitorChannels = collectCompetitorChannelNames(analyzedVideos, filters);
+  const filterContext = {
+    targetModel: watchContext.model,
+    competitorChannels,
+    filters,
+  };
+
   const videosWithTags = analyzedVideos.filter((video) => Array.isArray(video.tags) && video.tags.length > 0);
-  const tagStats = buildTagStats(videosWithTags);
-  const scoredTags = scoreTags(tagStats, videosWithTags.length);
+  const cleanedVideos = videosWithTags.map((video) => ({
+    ...video,
+    tags: cleanTags(video.tags, filterContext).tags,
+  }));
+  const videosWithCleanTags = cleanedVideos.filter((video) => video.tags.length > 0);
+  const tagStats = buildTagStats(videosWithCleanTags);
+  const scoredTags = scoreTags(tagStats, videosWithCleanTags.length);
   const topTags = scoredTags.slice(0, TOP_TAGS_COUNT);
+  const cleanedSuggestions = cleanTags(suggestions, filterContext).tags;
+  const templateTags = buildWinningTagTemplate(watchContext);
   const recommended = buildRecommendedTagsBlock({
     query,
     scoredTags,
-    suggestions,
+    suggestions: cleanedSuggestions,
+    templateTags,
+    filterContext,
   });
 
   return {
     query,
+    watchContext,
+    templateTags,
     totals: {
       videosAnalyzed: analyzedVideos.length,
       videosWithTags: videosWithTags.length,
@@ -46,7 +82,9 @@ export function analyzeSeo({ query, videos, suggestions = [] }) {
     recommendedTags: recommended.tags,
     recommendedTagsBlock: recommended.block,
     recommendedTagsLength: recommended.length,
+    recommendedTagsCharCount: recommended.charCount,
     youtubeTagsCharLimit: YOUTUBE_TAGS_CHAR_LIMIT,
+    youtubeTagsCountedLength: recommended.youtubeLength,
   };
 }
 
@@ -54,13 +92,14 @@ function buildTagStats(videos) {
   const stats = new Map();
 
   for (const video of videos) {
-    const tags = uniqueLowercase(video.tags);
+    const tags = uniqueNormalizedTags(video.tags);
     const views = safeNumber(video.viewCount);
     const subscribers = safeNumber(video.subscriberCount);
 
     for (const tag of tags) {
-      if (!stats.has(tag)) {
-        stats.set(tag, {
+      const key = dedupeKey(tag);
+      if (!stats.has(key)) {
+        stats.set(key, {
           tag,
           videoIds: new Set(),
           views: [],
@@ -68,7 +107,7 @@ function buildTagStats(videos) {
         });
       }
 
-      const entry = stats.get(tag);
+      const entry = stats.get(key);
       if (entry.videoIds.has(video.videoId)) continue;
 
       entry.videoIds.add(video.videoId);
@@ -132,23 +171,42 @@ function scoreTags(tagStats, videosWithTags) {
 
 /**
  * Arma un bloque de etiquetas <= 500 caracteres.
- * Prioridad: query original, sugerencias long-tail y tags con mejor seoScore.
+ * Con modelo detectado: plantilla ganadora primero y luego tags scrapeados limpios.
+ * Sin modelo: query original, sugerencias long-tail y tags con mejor seoScore.
  */
-export function buildRecommendedTagsBlock({ query, scoredTags, suggestions = [] }) {
+export function buildRecommendedTagsBlock({
+  query,
+  scoredTags,
+  suggestions = [],
+  templateTags = [],
+  filterContext = {},
+}) {
   const candidates = [];
   const seen = new Set();
 
   const pushCandidate = (value) => {
     const tag = normalizeTag(value);
-    if (!tag || seen.has(tag)) return;
-    seen.add(tag);
+    if (!tag || classifyNoise(tag, value, filterContext)) return;
+
+    const key = dedupeKey(tag);
+    if (seen.has(key)) return;
+    seen.add(key);
     candidates.push(tag);
   };
 
-  pushCandidate(query);
+  const hasTemplate = Array.isArray(templateTags) && templateTags.length > 0;
 
-  for (const suggestion of suggestions) {
-    if (countWords(suggestion) >= 2) pushCandidate(suggestion);
+  if (hasTemplate) {
+    for (const tag of templateTags) {
+      pushCandidate(tag);
+    }
+    pushCandidate(query);
+  } else {
+    pushCandidate(query);
+
+    for (const suggestion of suggestions) {
+      if (countWords(suggestion) >= 2) pushCandidate(suggestion);
+    }
   }
 
   for (const item of scoredTags) {
@@ -163,7 +221,8 @@ export function buildRecommendedTagsBlock({ query, scoredTags, suggestions = [] 
 
   for (const tag of candidates) {
     const next = [...selected, tag];
-    if (youtubeTagsLength(next) <= YOUTUBE_TAGS_CHAR_LIMIT) {
+    const blockLength = next.join(', ').length;
+    if (blockLength <= YOUTUBE_TAGS_CHAR_LIMIT && youtubeTagsLength(next) <= YOUTUBE_TAGS_CHAR_LIMIT) {
       selected.push(tag);
     }
   }
@@ -174,6 +233,8 @@ export function buildRecommendedTagsBlock({ query, scoredTags, suggestions = [] 
     tags: selected,
     block,
     length: block.length,
+    charCount: `${block.length} / ${YOUTUBE_TAGS_CHAR_LIMIT}`,
+    youtubeLength: youtubeTagsLength(selected),
   };
 }
 
@@ -255,22 +316,23 @@ function longTailBonus(wordCount) {
   return 0.55;
 }
 
-function uniqueLowercase(tags) {
-  return [
-    ...new Set(
-      (Array.isArray(tags) ? tags : [])
-        .map((tag) => normalizeTag(tag))
-        .filter(Boolean)
-    ),
-  ];
+function uniqueNormalizedTags(tags) {
+  const seen = new Set();
+  const unique = [];
+
+  for (const tag of Array.isArray(tags) ? tags : []) {
+    const normalized = normalizeTag(tag);
+    const key = dedupeKey(normalized);
+    if (!normalized || seen.has(key)) continue;
+    seen.add(key);
+    unique.push(normalized);
+  }
+
+  return unique;
 }
 
 function normalizeTag(value) {
-  return String(value ?? '')
-    .replace(/^#/, '')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .toLowerCase();
+  return normalizeSharedTag(value);
 }
 
 function countWords(value) {
